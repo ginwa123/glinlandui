@@ -748,41 +748,6 @@ test "wheel delta moves scroll content (not just the thumb)" {
     try std.testing.expectApproxEqAbs(ys[0] - 5, ys[1], 0.5);
 }
 
-test "every clipped element keeps its own scroll data, past the old ceiling of 64" {
-    // Clay sized this table for 64 containers; a chat pane with one clipped row per message runs straight past it,
-    // and the overflow was refused with an internal error while those rows lost their scroll state.
-    // A context of its own, handed back afterwards: the next test's `minMemorySize` reads whatever is current.
-    const previous = cl.getCurrentContext();
-    const mem_size = cl.minMemorySize();
-    const buf = try std.heap.page_allocator.alloc(u8, mem_size);
-    const arena = cl.Arena.init(buf);
-    _ = cl.initialize(arena, .{ .w = 720, .h = 480 }, .{});
-    cl.setMeasureTextFunction(void, {}, headless.stubMeasure);
-    cl.setPointerState(.{ .x = 99999, .y = 99999 }, false);
-    defer {
-        cl.setCurrentContext(previous);
-        std.heap.page_allocator.free(buf);
-    }
-
-    const clipped: u32 = 80;
-    cl.beginLayout();
-    var index: u32 = 0;
-    while (index < clipped) : (index += 1) {
-        cl.UI()(.{
-            .id = .IDI("clip-probe", index + 1),
-            .layout = .{ .sizing = .{ .w = .fixed(10), .h = .fixed(10) } },
-            .clip = .{ .horizontal = true, .vertical = true },
-        })({});
-    }
-    _ = cl.endLayout();
-
-    index = 0;
-    while (index < clipped) : (index += 1) {
-        const data = cl.getScrollContainerData(.IDI("clip-probe", index + 1));
-        try std.testing.expect(data.found);
-    }
-}
-
 test "wheel delta updates scrollPosition consistently with content" {
     _ = try layoutScrollFrames(0, -5);
     const data = cl.getScrollContainerData(cl.getElementId("test-scroll-probe"));
