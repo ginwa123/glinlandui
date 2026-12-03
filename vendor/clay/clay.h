@@ -2193,9 +2193,10 @@ void Clay__InitializePersistentMemory(Clay_Context* context) {
     int32_t maxMeasureTextCacheWordCount = context->maxMeasureTextCacheWordCount;
     Clay_Arena *arena = &context->internalArena;
 
-    // A scroll container is any clipped element, and every text field is one now, so 10 (Clay's default) is a frame a
-    // real app runs out of. The array is allocated from this size, so Clay_MinMemorySize grows with it.
-    context->scrollContainerDatas = Clay__ScrollContainerDataInternalArray_Allocate_Arena(64, arena);
+    // A scroll container is any clipped element — one per row in a chat, one per text field — so this table has to
+    // hold a frame's whole element ceiling. Sized smaller, every entry past it is refused with an internal error and
+    // those elements lose their scroll state. Clay_MinMemorySize grows with this, by ~88 bytes per element.
+    context->scrollContainerDatas = Clay__ScrollContainerDataInternalArray_Allocate_Arena(maxElementCount, arena);
     context->layoutElementsHashMapInternal = Clay__LayoutElementHashMapItemArray_Allocate_Arena(maxElementCount, arena);
     context->layoutElementsHashMap = Clay__int32_tArray_Allocate_Arena(maxElementCount, arena);
     context->measureTextHashMapInternal = Clay__MeasureTextCacheItemArray_Allocate_Arena(maxElementCount, arena);
